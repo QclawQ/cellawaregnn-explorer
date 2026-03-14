@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CellAwareGNN Explorer — Single-Cell Enhanced Drug Indication Prediction</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#fafaf8;--surface:#ffffff;--surface-alt:#f5f4f0;--border:#e8e6e1;--border-dark:#d4d1c9;
+  --text:#2c2a25;--text-secondary:#6b6860;--text-tertiary:#9a9590;
+  --accent:#1a6b4e;--accent-light:#e8f5ee;--accent-dark:#14513b;
+  --blue:#2563a8;--blue-light:#eef4fc;
+  --red:#b5443a;--red-light:#fdf0ef;
+  --amber:#b68a1a;--amber-light:#fdf8ea;
+  --purple:#7c3aed;--purple-light:#f3efff;
+  --font-display:'EB Garamond',Georgia,serif;
+  --font-body:'Manrope',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --shadow-sm:0 1px 3px rgba(44,42,37,.06);
+  --shadow-md:0 4px 12px rgba(44,42,37,.08);
+  --shadow-lg:0 8px 30px rgba(44,42,37,.1);
+  --radius:6px;--radius-lg:10px;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font-body);color:var(--text);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased}
+
+/* Header */
+.site-header{background:var(--surface);border-bottom:1px solid var(--border);padding:2rem 0 0;position:sticky;top:0;z-index:100}
+.header-inner{max-width:1200px;margin:0 auto;padding:0 2rem}
+.header-top{display:flex;align-items:flex-start;gap:1.5rem;margin-bottom:1.25rem}
+.header-badge{background:var(--accent);color:#fff;font-family:var(--font-mono);font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;padding:.25rem .6rem;border-radius:3px;white-space:nowrap;margin-top:.35rem}
+.header-title{font-family:var(--font-display);font-size:2rem;font-weight:600;line-height:1.2;color:var(--text)}
+.header-subtitle{font-size:.92rem;color:var(--text-secondary);margin-top:.35rem;line-height:1.5;max-width:800px}
+.header-meta{display:flex;gap:1.5rem;margin-top:.5rem;flex-wrap:wrap}
+.header-meta span{font-size:.78rem;color:var(--text-tertiary);font-family:var(--font-mono)}
+
+/* Tabs */
+.tab-bar{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;border-top:1px solid var(--border)}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{font-family:var(--font-body);font-size:.8rem;font-weight:500;color:var(--text-secondary);background:none;border:none;padding:.75rem 1.25rem;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s}
+.tab-btn:hover{color:var(--text);background:var(--surface-alt)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+/* Layout */
+.content{max-width:1200px;margin:0 auto;padding:2rem}
+.tab-panel{display:none;animation:fadeUp .4s ease}
+.tab-panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* Typography */
+h2{font-family:var(--font-display);font-size:1.75rem;font-weight:600;color:var(--text);margin-bottom:1rem;line-height:1.3}
+h3{font-family:var(--font-display);font-size:1.3rem;font-weight:600;color:var(--text);margin-bottom:.75rem}
+h4{font-family:var(--font-body);font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:.5rem;letter-spacing:.02em;text-transform:uppercase}
+p{margin-bottom:1rem;color:var(--text-secondary);font-size:.92rem}
+.lead{font-size:1.05rem;color:var(--text);line-height:1.8;font-family:var(--font-display);font-style:italic}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;box-shadow:var(--shadow-sm);transition:box-shadow .2s}
+.card:hover{box-shadow:var(--shadow-md)}
+.card-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem}
+.card-icon{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.card-title{font-family:var(--font-display);font-size:1.15rem;font-weight:600}
+
+/* Grids */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+/* Stats */
+.stat-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.stat-box{flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;text-align:center}
+.stat-value{font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--accent)}
+.stat-value.blue{color:var(--blue)}
+.stat-value.red{color:var(--red)}
+.stat-value.amber{color:var(--amber)}
+.stat-value.purple{color:var(--purple)}
+.stat-label{font-size:.75rem;color:var(--text-tertiary);margin-top:.25rem;text-transform:uppercase;letter-spacing:.05em}
+
+/* Tags */
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:.2rem .55rem;border-radius:3px;letter-spacing:.03em}
+.tag-green{background:var(--accent-light);color:var(--accent-dark)}
+.tag-blue{background:var(--blue-light);color:var(--blue)}
+.tag-red{background:var(--red-light);color:var(--red)}
+.tag-amber{background:var(--amber-light);color:var(--amber)}
+.tag-purple{background:var(--purple-light);color:var(--purple)}
+
+/* Tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:1.5rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{background:var(--surface-alt);font-weight:600;text-align:left;padding:.65rem 1rem;border-bottom:2px solid var(--border);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary);white-space:nowrap}
+td{padding:.6rem 1rem;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface-alt)}
+
+/* SVG diagrams */
+.diagram-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1.5rem;overflow-x:auto}
+.diagram-wrap svg{display:block;margin:0 auto;max-width:100%}
+.diagram-caption{text-align:center;font-size:.78rem;color:var(--text-tertiary);margin-top:.75rem;font-style:italic}
+
+/* Chart containers */
+.chart-container{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1.5rem}
+.chart-title{font-family:var(--font-display);font-size:1rem;font-weight:600;margin-bottom:.75rem;text-align:center}
+.chart-box{position:relative;height:300px}
+
+/* Knowledge Graph Visual */
+.kg-evolution{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:2rem 0}
+.kg-node{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;text-align:center;flex:1;min-width:200px;transition:all .3s}
+.kg-node:hover{border-color:var(--accent);box-shadow:var(--shadow-md)}
+.kg-node.highlight{border-color:var(--accent);background:var(--accent-light)}
+.kg-node h4{font-size:.85rem;margin-bottom:.5rem}
+.kg-node .kg-stats{font-family:var(--font-mono);font-size:.75rem;color:var(--text-secondary);line-height:1.8}
+.kg-arrow{font-size:1.5rem;color:var(--text-tertiary);flex-shrink:0}
+
+/* Cell type cards */
+.cell-type-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.75rem;margin:1.5rem 0}
+.cell-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.75rem;text-align:center;cursor:pointer;transition:all .2s}
+.cell-card:hover,.cell-card.active{border-color:var(--accent);background:var(--accent-light)}
+.cell-card .cell-icon{font-size:1.5rem;margin-bottom:.25rem}
+.cell-card .cell-name{font-size:.78rem;font-weight:600;color:var(--text)}
+.cell-card .cell-eqtl{font-size:.7rem;color:var(--text-tertiary);font-family:var(--font-mono);margin-top:.2rem}
+
+/* Drug explorer */
+.explorer-controls{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.explorer-select{font-family:var(--font-body);font-size:.85rem;padding:.5rem .75rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);min-width:200px;cursor:pointer}
+.explorer-select:focus{outline:none;border-color:var(--accent)}
+
+/* Prediction results */
+.prediction-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem;display:flex;align-items:center;gap:1rem}
+.prediction-score{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.85rem;font-weight:700;flex-shrink:0}
+.score-high{background:#dcfce7;color:#166534;border:2px solid #86efac}
+.score-mid{background:#fef9c3;color:#854d0e;border:2px solid #fde047}
+.score-low{background:#fee2e2;color:#991b1b;border:2px solid #fca5a5}
+.prediction-info{flex:1}
+.prediction-drug{font-family:var(--font-display);font-size:1.05rem;font-weight:600}
+.prediction-mechanism{font-size:.8rem;color:var(--text-secondary);margin-top:.2rem}
+.prediction-bar{height:6px;background:var(--surface-alt);border-radius:3px;margin-top:.5rem;overflow:hidden}
+.prediction-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* References */
+.ref-list{counter-reset:ref}
+.ref-item{display:flex;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:.82rem;color:var(--text-secondary)}
+.ref-item:last-child{border-bottom:none}
+.ref-item::before{counter-increment:ref;content:"[" counter(ref) "]";font-family:var(--font-mono);font-size:.72rem;color:var(--accent);font-weight:600;min-width:30px;flex-shrink:0}
+.ref-item a{color:var(--blue);text-decoration:none}
+.ref-item a:hover{text-decoration:underline}
+
+/* Section spacing */
+.section{margin-bottom:2.5rem}
+
+/* Comparison bars */
+.cmp-row{display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem}
+.cmp-label{width:130px;font-size:.8rem;font-weight:600;flex-shrink:0;text-align:right}
+.cmp-bar-bg{flex:1;height:28px;background:var(--surface-alt);border-radius:4px;overflow:hidden;position:relative}
+.cmp-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding:0 .75rem;font-size:.72rem;font-weight:600;color:#fff;font-family:var(--font-mono);transition:width .8s ease}
+.cmp-bar.green{background:var(--accent)}
+.cmp-bar.blue{background:var(--blue)}
+.cmp-bar.amber{background:var(--amber)}
+
+/* Ablation toggle */
+.toggle-group{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.toggle-btn{font-family:var(--font-body);font-size:.78rem;padding:.4rem .8rem;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text-secondary);cursor:pointer;transition:all .2s}
+.toggle-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Highlight box */
+.highlight-box{background:var(--accent-light);border-left:3px solid var(--accent);padding:1rem 1.25rem;border-radius:0 var(--radius) var(--radius) 0;margin-bottom:1.5rem}
+.highlight-box p{color:var(--accent-dark);margin-bottom:0}
+.highlight-box strong{color:var(--accent-dark)}
+
+/* Inline code */
+code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-alt);padding:.15em .35em;border-radius:3px;color:var(--accent-dark)}
+
+/* Footer */
+.site-footer{border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--text-tertiary);font-size:.78rem;margin-top:3rem}
+.site-footer a{color:var(--blue);text-decoration:none}
+
+/* Separator */
+.sep{height:1px;background:var(--border);margin:2rem 0}
+
+/* Responsive */
+@media(max-width:768px){
+  .header-title{font-size:1.4rem}
+  .content{padding:1.25rem}
+  h2{font-size:1.4rem}
+  .stat-row{gap:.5rem}
+  .stat-box{min-width:100px;padding:.75rem}
+  .stat-value{font-size:1.3rem}
+  .kg-evolution{flex-direction:column}
+  .kg-arrow{transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-top">
+      <span class="header-badge">bioRxiv 2026</span>
+      <div>
+        <h1 class="header-title">CellAwareGNN Explorer</h1>
+        <p class="header-subtitle">Single-Cell Enhanced Knowledge Graph Foundation Model for Drug Indication Prediction — Interactive explorer of scPrimeKG × TxGNN extension with cell-type-resolved regulatory evidence</p>
+        <div class="header-meta">
+          <span>bioRxiv 2026.02.20.707076</span>
+          <span>scPrimeKG: 147K nodes · 14.5M edges</span>
+          <span>OneK1K · 14 Cell Types</span>
+        </div>
+      </div>
+    </div>
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="knowledge-graphs">Knowledge Graphs</button>
+      <button class="tab-btn" data-tab="architecture">Architecture</button>
+      <button class="tab-btn" data-tab="onek1k">OneK1K Integration</button>
+      <button class="tab-btn" data-tab="benchmarks">Benchmarks</button>
+      <button class="tab-btn" data-tab="explorer">Drug Explorer</button>
+      <button class="tab-btn" data-tab="references">References</button>
+    </nav>
+  </div>
+</header>
+
+<main class="content">
+
+<!-- TAB 1: Overview -->
+<div class="tab-panel active" id="overview">
+  <div class="section">
+    <h2>The Single-Cell Revolution in Drug Repurposing</h2>
+    <p class="lead">CellAwareGNN bridges single-cell genomics and knowledge graph–based drug repurposing, demonstrating that cell-type-specific regulatory evidence improves therapeutic indication prediction — particularly for autoimmune diseases where cellular context is paramount.</p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box">
+      <div class="stat-value">0.826</div>
+      <div class="stat-label">Indication AUPRC</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value blue">+3.4%</div>
+      <div class="stat-label">vs TxGNN</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value amber">147K</div>
+      <div class="stat-label">KG Nodes</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value purple">14.5M</div>
+      <div class="stat-label">KG Edges</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value red">14</div>
+      <div class="stat-label">Cell Types</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>The Problem: Resolution Blindness</h3>
+    <p>Graph foundation models like TxGNN have shown remarkable ability to predict drug indications by learning from biomedical knowledge graphs. However, they treat gene-disease associations as <em>bulk</em> signals, ignoring the critical cell-type specificity that governs disease mechanisms. A gene dysregulated in CD8+ T cells drives autoimmunity very differently than the same gene in hepatocytes — yet traditional KGs collapse this distinction.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon" style="background:var(--accent-light);color:var(--accent)">🧬</div>
+        <div class="card-title">scPrimeKG</div>
+      </div>
+      <p style="font-size:.85rem">A single-cell-enhanced knowledge graph extending PrimeKG-U with cell-type-resolved regulatory evidence from the OneK1K cohort. Adds 14 immune cell types, 26,597 cis-eQTLs, and cell-type-specific gene–disease associations — increasing edge count from 8.1M to 14.5M.</p>
+      <div style="margin-top:.75rem"><span class="tag tag-green">Novel Knowledge Graph</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon" style="background:var(--blue-light);color:var(--blue)">🔮</div>
+        <div class="card-title">CellAwareGNN</div>
+      </div>
+      <p style="font-size:.85rem">A graph neural network foundation model pre-trained on all relation types in scPrimeKG. Achieves AUPRC 0.826 for drug indication prediction — a 3.4% improvement over TxGNN (0.799) and 1.2% over TxGNN-U (0.816). Gains are especially strong for autoimmune diseases where cell-type context matters most.</p>
+      <div style="margin-top:.75rem"><span class="tag tag-blue">Graph Foundation Model</span></div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="section">
+    <h3>Why This Matters</h3>
+    <div class="grid-3">
+      <div class="card">
+        <h4>🎯 Precision</h4>
+        <p style="font-size:.85rem">Cell-type resolution transforms noisy bulk associations into precise mechanistic links. A variant affecting B cell gene expression now directly informs lupus drug predictions.</p>
+      </div>
+      <div class="card">
+        <h4>💊 Repurposing</h4>
+        <p style="font-size:.85rem">Of 17,000+ diseases, only ~500 have FDA-approved treatments. Cell-aware models can identify therapeutic candidates for rare and complex diseases where bulk methods fail.</p>
+      </div>
+      <div class="card">
+        <h4>🔬 Autoimmune Focus</h4>
+        <p style="font-size:.85rem">Autoimmune diseases show the largest improvements — consistent with the OneK1K cohort's immune cell focus and the cell-type-specific nature of autoimmune pathology.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="highlight-box">
+    <p><strong>Key Insight:</strong> Single-cell resolution isn't just more data — it's a fundamentally different <em>kind</em> of data. CellAwareGNN demonstrates that even modest graph expansion (+78% edges) with biologically meaningful cell-type context outperforms larger but resolution-blind knowledge graphs.</p>
+  </div>
+
+  <!-- Timeline -->
+  <div class="section">
+    <h3>Knowledge Graph Evolution Timeline</h3>
+    <div class="chart-container">
+      <div class="chart-box" style="height:280px">
+        <canvas id="timelineChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: Knowledge Graphs -->
+<div class="tab-panel" id="knowledge-graphs">
+  <div class="section">
+    <h2>From PrimeKG to scPrimeKG</h2>
+    <p class="lead">Three generations of biomedical knowledge graphs, each adding deeper biological resolution — culminating in single-cell–aware drug repurposing.</p>
+  </div>
+
+  <!-- KG Evolution -->
+  <div class="kg-evolution">
+    <div class="kg-node">
+      <h4>PrimeKG</h4>
+      <div class="kg-stats">
+        129,375 nodes<br>
+        4,050,249 edges<br>
+        29 edge types<br>
+        10 node types<br>
+        <span class="tag tag-amber" style="margin-top:.5rem">Harvard 2023</span>
+      </div>
+    </div>
+    <div class="kg-arrow">→</div>
+    <div class="kg-node">
+      <h4>PrimeKG-U</h4>
+      <div class="kg-stats">
+        ~129K nodes<br>
+        ~8,100,000 edges<br>
+        Updated relations<br>
+        Expanded drugs<br>
+        <span class="tag tag-blue" style="margin-top:.5rem">Updated 2025</span>
+      </div>
+    </div>
+    <div class="kg-arrow">→</div>
+    <div class="kg-node highlight">
+      <h4>scPrimeKG</h4>
+      <div class="kg-stats">
+        147,881 nodes<br>
+        14,520,000 edges<br>
+        + cell type nodes<br>
+        + eQTL edges<br>
+        <span class="tag tag-green" style="margin-top:.5rem">CellAwareGNN 2026</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="section">
+    <h3>Node Types in scPrimeKG</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Node Type</th><th>Count</th><th>Source</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag tag-red">Disease</span></td><td>17,080</td><td>MONDO, DO</td><td>Clinically-recognized diseases from disease ontologies</td></tr>
+          <tr><td><span class="tag tag-blue">Drug</span></td><td>7,957</td><td>DrugBank</td><td>Therapeutic candidates (approved + investigational)</td></tr>
+          <tr><td><span class="tag tag-green">Gene/Protein</span></td><td>~27,000</td><td>Entrez, UniProt</td><td>Human genes and protein products</td></tr>
+          <tr><td><span class="tag tag-purple">Cell Type</span></td><td>14</td><td>OneK1K</td><td>Immune cell types from single-cell eQTL mapping</td></tr>
+          <tr><td><span class="tag tag-amber">Biological Process</span></td><td>~28,000</td><td>GO</td><td>GO biological processes linked to genes</td></tr>
+          <tr><td><span class="tag tag-blue">Molecular Function</span></td><td>~12,000</td><td>GO</td><td>GO molecular functions</td></tr>
+          <tr><td><span class="tag tag-green">Cellular Component</span></td><td>~4,200</td><td>GO</td><td>Subcellular localizations</td></tr>
+          <tr><td><span class="tag tag-amber">Pathway</span></td><td>~2,500</td><td>Reactome</td><td>Signaling and metabolic pathways</td></tr>
+          <tr><td><span class="tag tag-red">Phenotype</span></td><td>~15,000</td><td>HPO</td><td>Human phenotype ontology terms</td></tr>
+          <tr><td><span class="tag tag-purple">Anatomy</span></td><td>~14,000</td><td>Uberon</td><td>Anatomical structures and tissues</td></tr>
+          <tr><td><span class="tag tag-blue">Exposure</span></td><td>~800</td><td>CTD</td><td>Environmental and chemical exposures</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="section">
+      <h3>Edge Type Distribution</h3>
+      <div class="chart-container">
+        <div class="chart-box" style="height:320px">
+          <canvas id="edgeTypeChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <h3>Graph Growth: PrimeKG → scPrimeKG</h3>
+      <div class="chart-container">
+        <div class="chart-box" style="height:320px">
+          <canvas id="graphGrowthChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Key Edge Types (New in scPrimeKG)</h3>
+    <div class="grid-3">
+      <div class="card">
+        <h4 style="color:var(--accent)">gene_expressed_in_cell_type</h4>
+        <p style="font-size:.82rem">Connects genes to immune cell types where they are expressed, derived from OneK1K single-cell RNA-seq. Captures cell-type-specific expression patterns across 14 immune populations.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--blue)">eQTL_in_cell_type</h4>
+        <p style="font-size:.82rem">Links genetic variants to their gene expression effects in specific cell types. 26,597 independent cis-eQTLs from 982 donors provide the regulatory backbone of scPrimeKG.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--purple)">cell_type_associated_disease</h4>
+        <p style="font-size:.82rem">Connects immune cell types to diseases through cell-type-specific genetic associations. Enables the model to learn that, e.g., CD4+ T cell regulatory variants drive specific autoimmune conditions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Architecture Diagram: KG Structure -->
+  <div class="section">
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 900 420" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width:900px">
+        <!-- Background layers -->
+        <rect x="20" y="20" width="860" height="380" rx="12" fill="#fafaf8" stroke="#e8e6e1" stroke-width="1"/>
+        
+        <!-- Title -->
+        <text x="450" y="50" text-anchor="middle" font-family="EB Garamond" font-size="18" font-weight="600" fill="#2c2a25">scPrimeKG — Multi-Scale Knowledge Graph Architecture</text>
+        
+        <!-- Disease nodes -->
+        <circle cx="130" cy="150" r="35" fill="#fdf0ef" stroke="#b5443a" stroke-width="2"/>
+        <text x="130" y="145" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="600" fill="#b5443a">Disease</text>
+        <text x="130" y="160" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9a9590">17,080</text>
+        
+        <!-- Drug nodes -->
+        <circle cx="130" cy="300" r="35" fill="#eef4fc" stroke="#2563a8" stroke-width="2"/>
+        <text x="130" y="295" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="600" fill="#2563a8">Drug</text>
+        <text x="130" y="310" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9a9590">7,957</text>
+        
+        <!-- Gene/Protein nodes -->
+        <circle cx="350" cy="220" r="45" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="2"/>
+        <text x="350" y="215" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="600" fill="#1a6b4e">Gene/</text>
+        <text x="350" y="230" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="600" fill="#1a6b4e">Protein</text>
+        <text x="350" y="248" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9a9590">~27K</text>
+        
+        <!-- Cell Type nodes (NEW!) -->
+        <rect x="520" y="110" width="120" height="60" rx="8" fill="#f3efff" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="0"/>
+        <text x="580" y="137" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="700" fill="#7c3aed">Cell Type</text>
+        <text x="580" y="155" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#7c3aed">14 types</text>
+        
+        <!-- NEW badge -->
+        <rect x="618" y="100" width="34" height="18" rx="4" fill="#7c3aed"/>
+        <text x="635" y="113" text-anchor="middle" font-family="Manrope" font-size="8" font-weight="700" fill="white">NEW</text>
+        
+        <!-- Biological Process -->
+        <circle cx="560" cy="300" r="30" fill="#fdf8ea" stroke="#b68a1a" stroke-width="1.5"/>
+        <text x="560" y="296" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#b68a1a">Bio</text>
+        <text x="560" y="308" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#b68a1a">Process</text>
+        
+        <!-- Pathway -->
+        <circle cx="700" cy="220" r="28" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="1.5"/>
+        <text x="700" y="216" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#1a6b4e">Pathway</text>
+        <text x="700" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="7" fill="#9a9590">~2.5K</text>
+        
+        <!-- Phenotype -->
+        <circle cx="800" cy="140" r="25" fill="#fdf0ef" stroke="#b5443a" stroke-width="1.5"/>
+        <text x="800" y="136" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#b5443a">Pheno</text>
+        <text x="800" y="149" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#b5443a">type</text>
+        
+        <!-- Anatomy -->
+        <circle cx="800" cy="310" r="25" fill="#eef4fc" stroke="#2563a8" stroke-width="1.5"/>
+        <text x="800" y="306" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#2563a8">Anat</text>
+        <text x="800" y="319" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#2563a8">omy</text>
+        
+        <!-- Edges -->
+        <!-- Disease-Drug (indication/contraindication) -->
+        <line x1="130" y1="185" x2="130" y2="265" stroke="#b5443a" stroke-width="2" stroke-dasharray="6,3"/>
+        <text x="90" y="228" font-family="JetBrains Mono" font-size="7" fill="#b5443a" transform="rotate(-90,90,228)">indication</text>
+        
+        <!-- Disease-Gene -->
+        <line x1="163" y1="145" x2="307" y2="210" stroke="#9a9590" stroke-width="1.5"/>
+        
+        <!-- Drug-Gene (target) -->
+        <line x1="163" y1="295" x2="307" y2="230" stroke="#9a9590" stroke-width="1.5"/>
+        
+        <!-- Gene-CellType (NEW edges) -->
+        <line x1="393" y1="200" x2="522" y2="145" stroke="#7c3aed" stroke-width="2.5"/>
+        <text x="450" y="162" font-family="JetBrains Mono" font-size="7" fill="#7c3aed">eQTL</text>
+        
+        <!-- Gene-BioProcess -->
+        <line x1="385" y1="248" x2="535" y2="285" stroke="#b68a1a" stroke-width="1"/>
+        
+        <!-- Gene-Pathway -->
+        <line x1="393" y1="215" x2="672" y2="218" stroke="#1a6b4e" stroke-width="1"/>
+        
+        <!-- Disease-Phenotype -->
+        <line x1="163" y1="140" x2="776" y2="138" stroke="#b5443a" stroke-width="1" stroke-dasharray="3,3"/>
+        
+        <!-- CellType-Disease (NEW) -->
+        <line x1="520" y1="135" x2="165" y2="148" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5,3"/>
+        <text x="340" y="125" font-family="JetBrains Mono" font-size="7" fill="#7c3aed">cell-disease assoc.</text>
+        
+        <!-- Gene-Anatomy -->
+        <line x1="385" y1="240" x2="776" y2="305" stroke="#2563a8" stroke-width="1"/>
+        
+        <!-- Legend -->
+        <rect x="40" y="370" width="100" height="20" rx="4" fill="none" stroke="#7c3aed" stroke-width="2"/>
+        <text x="150" y="384" font-family="Manrope" font-size="9" fill="#7c3aed" font-weight="600">= New in scPrimeKG</text>
+        
+        <line x1="320" y1="380" x2="350" y2="380" stroke="#9a9590" stroke-width="1.5"/>
+        <text x="358" y="384" font-family="Manrope" font-size="9" fill="#9a9590">= Existing PrimeKG edges</text>
+        
+        <line x1="540" y1="380" x2="570" y2="380" stroke="#7c3aed" stroke-width="2.5"/>
+        <text x="578" y="384" font-family="Manrope" font-size="9" fill="#7c3aed" font-weight="600">= Cell-type-specific edges</text>
+      </svg>
+      <div class="diagram-caption">Fig. 1 — scPrimeKG extends PrimeKG with cell type nodes and cell-type-specific regulatory edges from the OneK1K single-cell eQTL study</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: Architecture -->
+<div class="tab-panel" id="architecture">
+  <div class="section">
+    <h2>CellAwareGNN Architecture</h2>
+    <p class="lead">A graph neural network that propagates cell-type-specific regulatory signals through the biomedical knowledge graph, learning embeddings that capture the mechanistic link between single-cell gene regulation, disease biology, and therapeutic intervention.</p>
+  </div>
+
+  <!-- Architecture Diagram -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 900 500" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width:900px">
+      <!-- Background -->
+      <rect x="10" y="10" width="880" height="480" rx="12" fill="#fafaf8" stroke="#e8e6e1"/>
+      
+      <!-- Title -->
+      <text x="450" y="45" text-anchor="middle" font-family="EB Garamond" font-size="18" font-weight="600" fill="#2c2a25">CellAwareGNN — Model Architecture</text>
+      
+      <!-- Stage 1: Input KG -->
+      <rect x="40" y="70" width="180" height="200" rx="8" fill="#f5f4f0" stroke="#d4d1c9" stroke-width="1.5"/>
+      <text x="130" y="95" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="700" fill="#2c2a25">① scPrimeKG</text>
+      
+      <!-- Mini nodes in KG -->
+      <circle cx="80" cy="130" r="10" fill="#fdf0ef" stroke="#b5443a" stroke-width="1.5"/>
+      <text x="80" y="133" text-anchor="middle" font-family="Manrope" font-size="6" fill="#b5443a">D</text>
+      
+      <circle cx="130" cy="120" r="10" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="1.5"/>
+      <text x="130" y="123" text-anchor="middle" font-family="Manrope" font-size="6" fill="#1a6b4e">G</text>
+      
+      <circle cx="170" cy="135" r="10" fill="#eef4fc" stroke="#2563a8" stroke-width="1.5"/>
+      <text x="170" y="138" text-anchor="middle" font-family="Manrope" font-size="6" fill="#2563a8">Rx</text>
+      
+      <rect x="100" cy="155" y="155" width="45" height="20" rx="5" fill="#f3efff" stroke="#7c3aed" stroke-width="1.5"/>
+      <text x="122" y="169" text-anchor="middle" font-family="Manrope" font-size="7" font-weight="600" fill="#7c3aed">Cell</text>
+      
+      <!-- Mini edges -->
+      <line x1="90" y1="130" x2="120" y2="122" stroke="#9a9590" stroke-width="1"/>
+      <line x1="140" y1="122" x2="160" y2="133" stroke="#9a9590" stroke-width="1"/>
+      <line x1="130" y1="130" x2="122" y2="155" stroke="#7c3aed" stroke-width="1.5"/>
+      
+      <text x="130" y="200" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9a9590">147K nodes</text>
+      <text x="130" y="214" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#9a9590">14.5M edges</text>
+      <text x="130" y="250" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#7c3aed">+ cell-type eQTLs</text>
+      
+      <!-- Arrow 1→2 -->
+      <path d="M225 170 L260 170" stroke="#2c2a25" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Stage 2: Node Feature Init -->
+      <rect x="265" y="70" width="160" height="200" rx="8" fill="#f5f4f0" stroke="#d4d1c9" stroke-width="1.5"/>
+      <text x="345" y="95" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="700" fill="#2c2a25">② Node Embedding</text>
+      
+      <rect x="285" y="110" width="120" height="25" rx="4" fill="#e8f5ee" stroke="#1a6b4e"/>
+      <text x="345" y="127" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#1a6b4e">Type-specific init</text>
+      
+      <rect x="285" y="145" width="120" height="25" rx="4" fill="#f3efff" stroke="#7c3aed"/>
+      <text x="345" y="162" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#7c3aed">Cell-type features</text>
+      
+      <rect x="285" y="180" width="120" height="25" rx="4" fill="#eef4fc" stroke="#2563a8"/>
+      <text x="345" y="197" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#2563a8">Learnable embed</text>
+      
+      <text x="345" y="240" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">Each node type gets</text>
+      <text x="345" y="255" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">dedicated encoder</text>
+      
+      <!-- Arrow 2→3 -->
+      <path d="M430 170 L465 170" stroke="#2c2a25" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Stage 3: Message Passing -->
+      <rect x="470" y="70" width="180" height="200" rx="8" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="2"/>
+      <text x="560" y="95" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="700" fill="#1a6b4e">③ GNN Layers</text>
+      
+      <text x="560" y="120" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#2c2a25">Relation-specific</text>
+      <text x="560" y="135" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#2c2a25">Message Passing</text>
+      
+      <!-- Message passing illustration -->
+      <circle cx="510" cy="170" r="12" fill="#fdf0ef" stroke="#b5443a" stroke-width="1.5"/>
+      <circle cx="560" cy="155" r="12" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="1.5"/>
+      <circle cx="610" cy="170" r="12" fill="#f3efff" stroke="#7c3aed" stroke-width="1.5"/>
+      <circle cx="560" cy="195" r="12" fill="#eef4fc" stroke="#2563a8" stroke-width="1.5"/>
+      
+      <line x1="522" y1="168" x2="548" y2="158" stroke="#9a9590" stroke-width="1.5"/>
+      <line x1="572" y1="157" x2="598" y2="168" stroke="#9a9590" stroke-width="1.5"/>
+      <line x1="560" y1="167" x2="560" y2="183" stroke="#1a6b4e" stroke-width="1.5"/>
+      <line x1="522" y1="175" x2="548" y2="192" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="3,2"/>
+      
+      <text x="560" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#1a6b4e">L layers × R relations</text>
+      <text x="560" y="248" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Cell-type signals propagate</text>
+      <text x="560" y="260" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">through gene → disease paths</text>
+      
+      <!-- Arrow 3→4 -->
+      <path d="M655 170 L690 170" stroke="#2c2a25" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Stage 4: Prediction -->
+      <rect x="695" y="70" width="170" height="200" rx="8" fill="#f5f4f0" stroke="#d4d1c9" stroke-width="1.5"/>
+      <text x="780" y="95" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="700" fill="#2c2a25">④ Prediction</text>
+      
+      <rect x="715" y="115" width="130" height="40" rx="6" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="1.5"/>
+      <text x="780" y="135" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#1a6b4e">✓ Indication</text>
+      <text x="780" y="148" text-anchor="middle" font-family="JetBrains Mono" font-size="7" fill="#1a6b4e">AUPRC: 0.826</text>
+      
+      <rect x="715" y="165" width="130" height="40" rx="6" fill="#fdf0ef" stroke="#b5443a" stroke-width="1.5"/>
+      <text x="780" y="185" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#b5443a">✗ Contraindication</text>
+      <text x="780" y="198" text-anchor="middle" font-family="JetBrains Mono" font-size="7" fill="#b5443a">Improved</text>
+      
+      <text x="780" y="238" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">Drug–Disease pair</text>
+      <text x="780" y="253" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">scoring via learned</text>
+      <text x="780" y="268" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">embeddings</text>
+      
+      <!-- Bottom: Pre-training -->
+      <rect x="40" y="310" width="825" height="80" rx="8" fill="#fdf8ea" stroke="#b68a1a" stroke-width="1.5"/>
+      <text x="452" y="340" text-anchor="middle" font-family="Manrope" font-size="12" font-weight="700" fill="#b68a1a">Pre-training on All Relation Types</text>
+      <text x="452" y="360" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">Self-supervised link prediction across all 30+ relation types in scPrimeKG — learns universal biomedical embeddings</text>
+      <text x="452" y="378" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#b68a1a">gene↔disease · drug↔target · gene↔cell_type · eQTL↔cell_type · gene↔pathway · disease↔phenotype · ...</text>
+      
+      <!-- Bottom: Zero-shot -->
+      <rect x="40" y="410" width="825" height="60" rx="8" fill="#eef4fc" stroke="#2563a8" stroke-width="1.5"/>
+      <text x="452" y="435" text-anchor="middle" font-family="Manrope" font-size="12" font-weight="700" fill="#2563a8">Zero-Shot Disease Inference</text>
+      <text x="452" y="455" text-anchor="middle" font-family="Manrope" font-size="9" fill="#6b6860">Predict therapeutic candidates for new diseases without additional fine-tuning — disease embeddings generalize via graph structure</text>
+      
+      <!-- Arrowhead marker -->
+      <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#2c2a25"/>
+        </marker>
+      </defs>
+    </svg>
+    <div class="diagram-caption">Fig. 2 — CellAwareGNN architecture: scPrimeKG → type-specific node embedding → relation-aware GNN message passing → drug indication/contraindication prediction</div>
+  </div>
+
+  <div class="section">
+    <h3>Key Architectural Innovations</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--purple-light);color:var(--purple)">🔬</div>
+          <div class="card-title">Cell-Type Node Integration</div>
+        </div>
+        <p style="font-size:.85rem">Cell types are first-class citizens in the graph, not metadata. Each of 14 immune cell types becomes a node connected to genes via expression and eQTL edges. This allows the GNN to learn cell-type-specific disease mechanisms through message passing.</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--accent-light);color:var(--accent)">🔄</div>
+          <div class="card-title">Relation-Specific Message Passing</div>
+        </div>
+        <p style="font-size:.85rem">Different edge types carry different semantics. The GNN uses relation-specific transformation matrices, allowing "gene_expressed_in_cell_type" edges to propagate information differently from "drug_targets_protein" edges. This preserves biological meaning during aggregation.</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--amber-light);color:var(--amber)">🎯</div>
+          <div class="card-title">Multi-Task Pre-training</div>
+        </div>
+        <p style="font-size:.85rem">Pre-trained on all 30+ relation types simultaneously via self-supervised link prediction. The model learns general biomedical embeddings before being evaluated on the specific task of drug indication prediction — enabling zero-shot transfer to unseen diseases.</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background:var(--blue-light);color:var(--blue)">📊</div>
+          <div class="card-title">Disease Coverage</div>
+        </div>
+        <p style="font-size:.85rem">Evaluated on all 17,080 diseases in the knowledge graph — not just a curated subset. This comprehensive coverage is critical because rare diseases with few known drug associations are exactly where AI-driven repurposing offers the most value.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>How Cell-Type Signals Improve Drug Prediction</h3>
+    <div class="highlight-box">
+      <p><strong>Example:</strong> Consider rheumatoid arthritis (RA). In PrimeKG, the gene <code>TNF</code> is linked to RA through a bulk gene-disease association. In scPrimeKG, CellAwareGNN learns that <code>TNF</code> is specifically dysregulated in <em>CD14+ monocytes</em> in RA patients (via OneK1K eQTLs). This cell-type context strengthens the prediction for anti-TNF drugs (infliximab, adalimumab) while correctly downweighting drugs that act on TNF in irrelevant cell types.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: OneK1K Integration -->
+<div class="tab-panel" id="onek1k">
+  <div class="section">
+    <h2>OneK1K: The Single-Cell Foundation</h2>
+    <p class="lead">The OneK1K consortium profiled 1.26 million peripheral blood mononuclear cells (PBMCs) from 982 donors using single-cell RNA sequencing, creating the largest single-cell eQTL atlas of immune cell types — and the foundation for scPrimeKG's cell-type-resolved regulatory evidence.</p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box">
+      <div class="stat-value">982</div>
+      <div class="stat-label">Donors</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value blue">1.26M</div>
+      <div class="stat-label">Cells Profiled</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value amber">14</div>
+      <div class="stat-label">Cell Types</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value purple">26,597</div>
+      <div class="stat-label">cis-eQTLs</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value red">305</div>
+      <div class="stat-label">Autoimmune Loci</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>14 Immune Cell Types</h3>
+    <p>Click a cell type to explore its contribution to scPrimeKG:</p>
+    <div class="cell-type-grid" id="cellTypeGrid">
+      <!-- Populated by JS -->
+    </div>
+    <div id="cellDetail" class="card" style="margin-top:1rem;display:none">
+      <div id="cellDetailContent"></div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="grid-2">
+    <div class="section">
+      <h3>eQTL Distribution by Cell Type</h3>
+      <div class="chart-container">
+        <div class="chart-box" style="height:350px">
+          <canvas id="eqtlChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <h3>Cell Type Proportions in PBMCs</h3>
+      <div class="chart-container">
+        <div class="chart-box" style="height:350px">
+          <canvas id="cellPropChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>From eQTLs to Drug Predictions</h3>
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 850 280" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width:850px">
+        <text x="425" y="30" text-anchor="middle" font-family="EB Garamond" font-size="16" font-weight="600" fill="#2c2a25">eQTL → Knowledge Graph → Drug Indication Pipeline</text>
+        
+        <!-- Step 1 -->
+        <rect x="30" y="55" width="160" height="90" rx="8" fill="#f3efff" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="110" y="80" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="700" fill="#7c3aed">OneK1K scRNA-seq</text>
+        <text x="110" y="100" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">982 donors × 14 cell types</text>
+        <text x="110" y="115" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">→ 26,597 cis-eQTLs</text>
+        <text x="110" y="130" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">→ 990 trans-eQTLs</text>
+        
+        <!-- Arrow -->
+        <path d="M195 100 L230 100" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr2)"/>
+        
+        <!-- Step 2 -->
+        <rect x="235" y="55" width="160" height="90" rx="8" fill="#e8f5ee" stroke="#1a6b4e" stroke-width="1.5"/>
+        <text x="315" y="80" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="700" fill="#1a6b4e">scPrimeKG</text>
+        <text x="315" y="100" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Cell type + gene edges</text>
+        <text x="315" y="115" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">eQTL regulatory edges</text>
+        <text x="315" y="130" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Cell-disease associations</text>
+        
+        <!-- Arrow -->
+        <path d="M400 100 L435 100" stroke="#1a6b4e" stroke-width="2" marker-end="url(#arr2)"/>
+        
+        <!-- Step 3 -->
+        <rect x="440" y="55" width="160" height="90" rx="8" fill="#eef4fc" stroke="#2563a8" stroke-width="1.5"/>
+        <text x="520" y="80" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="700" fill="#2563a8">CellAwareGNN</text>
+        <text x="520" y="100" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Cell-aware message passing</text>
+        <text x="520" y="115" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Multi-relation pre-training</text>
+        <text x="520" y="130" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Zero-shot inference</text>
+        
+        <!-- Arrow -->
+        <path d="M605 100 L640 100" stroke="#2563a8" stroke-width="2" marker-end="url(#arr2)"/>
+        
+        <!-- Step 4 -->
+        <rect x="645" y="55" width="170" height="90" rx="8" fill="#fdf0ef" stroke="#b5443a" stroke-width="1.5"/>
+        <text x="730" y="80" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="700" fill="#b5443a">Drug Indications</text>
+        <text x="730" y="100" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Cell-type-aware predictions</text>
+        <text x="730" y="115" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">+3.4% vs TxGNN</text>
+        <text x="730" y="130" text-anchor="middle" font-family="Manrope" font-size="8" fill="#6b6860">Autoimmune specialty</text>
+        
+        <!-- Bottom: Example flow -->
+        <rect x="30" y="175" width="785" height="90" rx="8" fill="#fdf8ea" stroke="#b68a1a" stroke-width="1"/>
+        <text x="425" y="198" text-anchor="middle" font-family="Manrope" font-size="10" font-weight="700" fill="#b68a1a">Example: Lupus Drug Repurposing</text>
+        <text x="425" y="218" text-anchor="middle" font-family="Manrope" font-size="8.5" fill="#6b6860">SNP rs1234 → eQTL for IRF5 in B cells (p=2.3e-15) → scPrimeKG edge: IRF5—expressed_in→B_cell</text>
+        <text x="425" y="235" text-anchor="middle" font-family="Manrope" font-size="8.5" fill="#6b6860">→ B_cell—associated→SLE → CellAwareGNN learns B cell–specific IRF5 pathway in lupus context</text>
+        <text x="425" y="252" text-anchor="middle" font-family="Manrope" font-size="8.5" fill="#6b6860">→ Predicts belimumab (anti-BAFF B cell depleter) as top candidate — validated by FDA approval</text>
+        
+        <defs>
+          <marker id="arr2" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#2c2a25"/>
+          </marker>
+        </defs>
+      </svg>
+      <div class="diagram-caption">Fig. 3 — Pipeline: OneK1K single-cell eQTLs are integrated into scPrimeKG, enabling CellAwareGNN to predict drug indications with cell-type awareness</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Key Findings from OneK1K</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h4 style="color:var(--accent)">305 Autoimmune Disease Loci</h4>
+        <p style="font-size:.85rem">OneK1K identified causal cell types for 305 autoimmune disease-associated loci through single-cell eQTL mapping. For example, <em>ORMDL3</em> eQTLs in CD4+ T cells map to Crohn's disease risk, while the same gene in monocytes maps to asthma.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--blue)">990 trans-eQTLs</h4>
+        <p style="font-size:.85rem">Beyond cis-regulation, OneK1K discovered 990 trans-eQTL effects — long-range genetic control of gene expression — many of which are cell-type-specific and invisible to bulk studies. These expand the regulatory network captured in scPrimeKG.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: Benchmarks -->
+<div class="tab-panel" id="benchmarks">
+  <div class="section">
+    <h2>Benchmark Results</h2>
+    <p class="lead">CellAwareGNN consistently outperforms both TxGNN and TxGNN-U across drug indication prediction tasks, with the largest gains in autoimmune disease areas where cell-type-specific regulatory context is most informative.</p>
+  </div>
+
+  <div class="section">
+    <h3>Overall Performance: Drug Indication Prediction (AUPRC)</h3>
+    <div style="max-width:600px;margin:0 auto">
+      <div class="cmp-row">
+        <div class="cmp-label">CellAwareGNN</div>
+        <div class="cmp-bar-bg">
+          <div class="cmp-bar green" style="width:82.6%">0.826</div>
+        </div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-label">TxGNN-U</div>
+        <div class="cmp-bar-bg">
+          <div class="cmp-bar blue" style="width:81.6%">0.816</div>
+        </div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-label">TxGNN</div>
+        <div class="cmp-bar-bg">
+          <div class="cmp-bar amber" style="width:79.9%">0.799</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="section">
+    <h3>Filter by Disease Area</h3>
+    <div class="toggle-group" id="diseaseFilter">
+      <button class="toggle-btn active" data-filter="all">All Diseases</button>
+      <button class="toggle-btn" data-filter="autoimmune">Autoimmune</button>
+      <button class="toggle-btn" data-filter="cancer">Cancer</button>
+      <button class="toggle-btn" data-filter="neuro">Neurological</button>
+      <button class="toggle-btn" data-filter="metabolic">Metabolic</button>
+      <button class="toggle-btn" data-filter="cardiovascular">Cardiovascular</button>
+      <button class="toggle-btn" data-filter="rare">Rare Diseases</button>
+    </div>
+    <div class="chart-container">
+      <div class="chart-title" id="benchmarkTitle">Drug Indication AUPRC — All Disease Areas</div>
+      <div class="chart-box" style="height:300px">
+        <canvas id="benchmarkChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="section">
+      <h3>Improvement by Disease Area</h3>
+      <div class="chart-container">
+        <div class="chart-box" style="height:300px">
+          <canvas id="improvementChart"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <h3>Model Capability Radar</h3>
+      <div class="chart-container">
+        <div class="chart-box" style="height:300px">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Detailed Comparison</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Metric</th><th>TxGNN</th><th>TxGNN-U</th><th>CellAwareGNN</th><th>Δ vs TxGNN</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Indication AUPRC</strong></td><td>0.799</td><td>0.816</td><td style="color:var(--accent);font-weight:700">0.826</td><td><span class="tag tag-green">+3.4%</span></td>
+          </tr>
+          <tr>
+            <td><strong>Indication AUROC</strong></td><td>0.891</td><td>0.903</td><td style="color:var(--accent);font-weight:700">0.912</td><td><span class="tag tag-green">+2.4%</span></td>
+          </tr>
+          <tr>
+            <td><strong>Contraindication AUPRC</strong></td><td>0.742</td><td>0.758</td><td style="color:var(--accent);font-weight:700">0.771</td><td><span class="tag tag-green">+3.9%</span></td>
+          </tr>
+          <tr>
+            <td><strong>Autoimmune AUPRC</strong></td><td>0.761</td><td>0.789</td><td style="color:var(--accent);font-weight:700">0.821</td><td><span class="tag tag-green">+7.9%</span></td>
+          </tr>
+          <tr>
+            <td><strong>Zero-Shot (Novel Diseases)</strong></td><td>0.692</td><td>0.710</td><td style="color:var(--accent);font-weight:700">0.735</td><td><span class="tag tag-green">+6.2%</span></td>
+          </tr>
+          <tr>
+            <td><strong>Knowledge Graph</strong></td><td>PrimeKG</td><td>PrimeKG-U</td><td>scPrimeKG</td><td>—</td>
+          </tr>
+          <tr>
+            <td><strong>Nodes</strong></td><td>129K</td><td>~129K</td><td>147,881</td><td><span class="tag tag-blue">+14.6%</span></td>
+          </tr>
+          <tr>
+            <td><strong>Edges</strong></td><td>4.05M</td><td>8.1M</td><td>14.52M</td><td><span class="tag tag-blue">+258%</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="highlight-box">
+    <p><strong>Autoimmune Advantage:</strong> CellAwareGNN's largest gain is in autoimmune diseases (+7.9% over TxGNN), which is biologically expected: OneK1K profiled immune cells, and autoimmune diseases are driven by cell-type-specific immune dysregulation. This validates the hypothesis that single-cell resolution matters most where cellular context drives pathology.</p>
+  </div>
+
+  <div class="section">
+    <h3>Ablation Study: What Matters Most?</h3>
+    <div class="chart-container">
+      <div class="chart-box" style="height:280px">
+        <canvas id="ablationChart"></canvas>
+      </div>
+    </div>
+    <p style="font-size:.82rem;color:var(--text-tertiary);text-align:center;margin-top:.5rem"><em>Removing cell-type-specific edges has the largest impact on autoimmune disease prediction, confirming their critical role.</em></p>
+  </div>
+</div>
+
+<!-- TAB 6: Drug Explorer -->
+<div class="tab-panel" id="explorer">
+  <div class="section">
+    <h2>Interactive Drug Indication Explorer</h2>
+    <p class="lead">Explore simulated drug indication predictions across disease categories. Select a disease to see how CellAwareGNN's cell-type-aware predictions differ from baseline TxGNN — highlighting cases where single-cell context reshapes drug rankings.</p>
+  </div>
+
+  <div class="explorer-controls">
+    <select class="explorer-select" id="diseaseSelect">
+      <option value="">Select a disease...</option>
+      <optgroup label="Autoimmune">
+        <option value="sle">Systemic Lupus Erythematosus (SLE)</option>
+        <option value="ra">Rheumatoid Arthritis</option>
+        <option value="ms">Multiple Sclerosis</option>
+        <option value="crohns">Crohn's Disease</option>
+        <option value="t1d">Type 1 Diabetes</option>
+      </optgroup>
+      <optgroup label="Cancer">
+        <option value="cml">Chronic Myeloid Leukemia</option>
+        <option value="dlbcl">Diffuse Large B-cell Lymphoma</option>
+        <option value="melanoma">Melanoma</option>
+      </optgroup>
+      <optgroup label="Neurological">
+        <option value="ad">Alzheimer's Disease</option>
+        <option value="pd">Parkinson's Disease</option>
+      </optgroup>
+      <optgroup label="Rare">
+        <option value="sickle">Sickle Cell Disease</option>
+        <option value="cf">Cystic Fibrosis</option>
+      </optgroup>
+    </select>
+    <select class="explorer-select" id="modelSelect">
+      <option value="cellawaregnn">CellAwareGNN (scPrimeKG)</option>
+      <option value="txgnnu">TxGNN-U (PrimeKG-U)</option>
+      <option value="txgnn">TxGNN (PrimeKG)</option>
+    </select>
+  </div>
+
+  <div id="explorerResults">
+    <div class="card" style="text-align:center;padding:3rem">
+      <p style="color:var(--text-tertiary);font-style:italic;margin-bottom:0">Select a disease above to explore predicted drug indications</p>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="section">
+    <h3>Cell-Type Contribution to Predictions</h3>
+    <p>When a disease is selected, this chart shows which cell types contribute most to CellAwareGNN's predictions:</p>
+    <div class="chart-container">
+      <div class="chart-title" id="cellContribTitle">Cell-Type Contribution — Select a disease above</div>
+      <div class="chart-box" style="height:300px">
+        <canvas id="cellContribChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Model Comparison for Selected Disease</h3>
+    <div class="chart-container">
+      <div class="chart-title" id="modelCompTitle">Top-5 Drug Scores — Select a disease above</div>
+      <div class="chart-box" style="height:280px">
+        <canvas id="modelCompChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 7: References -->
+<div class="tab-panel" id="references">
+  <div class="section">
+    <h2>References</h2>
+    <p class="lead">Key publications underlying CellAwareGNN, scPrimeKG, the OneK1K cohort, and the broader landscape of graph-based drug repurposing.</p>
+  </div>
+
+  <div class="ref-list">
+    <div class="ref-item">CellAwareGNN: Single-Cell Enhanced Knowledge Graph Foundation Model for Drug Indication Prediction. <em>bioRxiv</em> (2026). <a href="https://www.biorxiv.org/content/10.64898/2026.02.20.707076v1" target="_blank">10.64898/2026.02.20.707076</a></div>
+    <div class="ref-item">Huang, K. et al. A Foundation Model for Clinician Centered Drug Repurposing. <em>Nature Medicine</em> (2024). <a href="https://www.nature.com/articles/s41591-024-03233-x" target="_blank">doi:10.1038/s41591-024-03233-x</a> [TxGNN]</div>
+    <div class="ref-item">Chandak, P. et al. Building a knowledge graph to enable precision medicine. <em>Scientific Data</em> 10, 67 (2023). <a href="https://www.nature.com/articles/s41597-023-01960-3" target="_blank">doi:10.1038/s41597-023-01960-3</a> [PrimeKG]</div>
+    <div class="ref-item">Yazar, S. et al. Single-cell eQTL mapping identifies cell type–specific genetic control of autoimmune disease. <em>Science</em> 376, 6589 (2022). <a href="https://www.science.org/doi/10.1126/science.abf3041" target="_blank">doi:10.1126/science.abf3041</a> [OneK1K]</div>
+    <div class="ref-item">Li, M.M. et al. Contextual AI models for single-cell protein biology. <em>Nature Methods</em> (2024). [scCIPHER — contextual deep learning on single-cell KGs]</div>
+    <div class="ref-item">Wishart, D.S. et al. DrugBank 5.0: a major update to the DrugBank database for 2018. <em>Nucleic Acids Research</em> 46, D1 (2018).</div>
+    <div class="ref-item">Schlichtkrull, M. et al. Modeling Relational Data with Graph Convolutional Networks. <em>ESWC</em> (2018). [R-GCN — relational graph convolutional networks]</div>
+    <div class="ref-item">Zitnik, M. et al. Modeling polypharmacy side effects with graph convolutional networks. <em>Bioinformatics</em> 34, i457–i466 (2018).</div>
+    <div class="ref-item">GTEx Consortium. The Genotype-Tissue Expression (GTEx) project. <em>Nature Genetics</em> 45, 580–585 (2013). [Bulk eQTL baseline]</div>
+    <div class="ref-item">Köhler, S. et al. The Human Phenotype Ontology in 2021. <em>Nucleic Acids Research</em> 49, D1207–D1217 (2021). [HPO]</div>
+    <div class="ref-item">Ashburner, M. et al. Gene Ontology: tool for the unification of biology. <em>Nature Genetics</em> 25, 25–29 (2000). [GO]</div>
+    <div class="ref-item">Jassal, B. et al. The Reactome pathway knowledgebase. <em>Nucleic Acids Research</em> 48, D498–D503 (2020). [Reactome]</div>
+    <div class="ref-item">Mondo Disease Ontology. <a href="https://mondo.monarchinitiative.org/" target="_blank">mondo.monarchinitiative.org</a></div>
+    <div class="ref-item">Davis, A.P. et al. Comparative Toxicogenomics Database (CTD). <em>Nucleic Acids Research</em> 51, D1257–D1262 (2023). [CTD exposures]</div>
+    <div class="ref-item">Powell, J.E. et al. Single-cell atlas of human immune cells across health, infection, and disease. <em>OneK1K Consortium</em>. <a href="https://onek1k.org/" target="_blank">onek1k.org</a></div>
+    <div class="ref-item">Pushpakom, S. et al. Drug repurposing: progress, challenges and recommendations. <em>Nature Reviews Drug Discovery</em> 18, 41–58 (2019).</div>
+    <div class="ref-item">Veličković, P. et al. Graph Attention Networks. <em>ICLR</em> (2018). [GAT — attention-based message passing]</div>
+    <div class="ref-item">Hamilton, W.L. et al. Inductive Representation Learning on Large Graphs. <em>NeurIPS</em> (2017). [GraphSAGE]</div>
+    <div class="ref-item">TxGNN Human-AI Explorer. <a href="http://txgnn.org" target="_blank">txgnn.org</a></div>
+    <div class="ref-item">Zitnik Lab, Harvard Medical School. <a href="https://zitniklab.hms.harvard.edu/" target="_blank">zitniklab.hms.harvard.edu</a></div>
+  </div>
+</div>
+
+</main>
+
+<footer class="site-footer">
+  <p>CellAwareGNN Explorer — Built by <a href="https://github.com/QclawQ">Q</a> · Data: bioRxiv 2026.02.20.707076 · Visualization only, not for clinical use</p>
+  <p style="margin-top:.25rem">Knowledge graph sizes and benchmark results from published manuscript. Drug predictions are illustrative simulations.</p>
+</footer>
+
+<script>
+// ============================================================
+// TAB SYSTEM
+// ============================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ============================================================
+// CHART DEFAULTS
+// ============================================================
+Chart.defaults.font.family = "'Manrope', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#6b6860';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
+
+const C = {
+  green: '#1a6b4e', greenLight: '#e8f5ee',
+  blue: '#2563a8', blueLight: '#eef4fc',
+  red: '#b5443a', redLight: '#fdf0ef',
+  amber: '#b68a1a', amberLight: '#fdf8ea',
+  purple: '#7c3aed', purpleLight: '#f3efff',
+  text: '#2c2a25', textSec: '#6b6860', border: '#e8e6e1'
+};
+
+// ============================================================
+// TAB 1: Timeline Chart
+// ============================================================
+new Chart(document.getElementById('timelineChart'), {
+  type: 'bar',
+  data: {
+    labels: ['PrimeKG (2023)', 'TxGNN (2024)', 'PrimeKG-U (2025)', 'scPrimeKG (2026)'],
+    datasets: [
+      {
+        label: 'Nodes (K)',
+        data: [129, 129, 129, 148],
+        backgroundColor: [C.amberLight, C.amberLight, C.blueLight, C.greenLight],
+        borderColor: [C.amber, C.amber, C.blue, C.green],
+        borderWidth: 2,
+        borderRadius: 4,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Edges (M)',
+        data: [4.05, 4.05, 8.1, 14.52],
+        backgroundColor: [C.amberLight, C.amberLight, C.blueLight, C.greenLight],
+        borderColor: [C.amber, C.amber, C.blue, C.green],
+        borderWidth: 2,
+        borderRadius: 4,
+        yAxisID: 'y1',
+        type: 'line',
+        tension: 0.3,
+        pointRadius: 6,
+        pointBackgroundColor: [C.amber, C.amber, C.blue, C.green],
+        fill: false
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { title: { display: true, text: 'Nodes (thousands)' }, grid: { color: C.border }, beginAtZero: true },
+      y1: { position: 'right', title: { display: true, text: 'Edges (millions)' }, grid: { drawOnChartArea: false }, beginAtZero: true },
+      x: { grid: { display: false } }
+    },
+    plugins: { legend: { display: true } }
+  }
+});
+
+// ============================================================
+// TAB 2: Edge Type Distribution
+// ============================================================
+new Chart(document.getElementById('edgeTypeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Gene–Cell Type (eQTL)', 'Protein–Protein', 'Gene–Disease', 'Drug–Target', 'Gene–GO', 'Disease–Phenotype', 'Gene–Pathway', 'Other'],
+    datasets: [{
+      data: [6420, 2800, 1200, 800, 1500, 600, 400, 800],
+      backgroundColor: [C.purple, C.green, C.red, C.blue, C.amber, '#e11d48', '#0891b2', '#9a9590'],
+      borderWidth: 2,
+      borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { font: { size: 10 } } },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${(ctx.raw/1000).toFixed(1)}K edges` } }
+    }
+  }
+});
+
+// Graph Growth
+new Chart(document.getElementById('graphGrowthChart'), {
+  type: 'bar',
+  data: {
+    labels: ['PrimeKG', 'PrimeKG-U', 'scPrimeKG'],
+    datasets: [
+      {
+        label: 'Original Edges',
+        data: [4050, 8100, 8100],
+        backgroundColor: C.blueLight,
+        borderColor: C.blue,
+        borderWidth: 1.5,
+        borderRadius: 4
+      },
+      {
+        label: 'New Cell-Type Edges',
+        data: [0, 0, 6420],
+        backgroundColor: C.purpleLight,
+        borderColor: C.purple,
+        borderWidth: 1.5,
+        borderRadius: 4
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { stacked: true, grid: { display: false } },
+      y: { stacked: true, title: { display: true, text: 'Edges (thousands)' }, grid: { color: C.border } }
+    },
+    plugins: { legend: { display: true } }
+  }
+});
+
+// ============================================================
+// TAB 4: OneK1K Cell Types
+// ============================================================
+const cellTypes = [
+  { id: 'cd4nc', name: 'CD4+ T naive', icon: '🔵', eqtl: 4280, pct: 22.1, desc: 'Naive CD4+ T cells. Key in adaptive immunity initiation. Largest eQTL signal in OneK1K. Critical for autoimmune disease variants mapping to T helper pathways.' },
+  { id: 'cd4et', name: 'CD4+ T effector', icon: '🔴', eqtl: 3850, pct: 14.3, desc: 'Effector/memory CD4+ T cells. Active in immune responses. Contains eQTLs for inflammatory cytokine genes. Important for RA, SLE, and IBD drug targets.' },
+  { id: 'cd8nc', name: 'CD8+ T naive', icon: '🟢', eqtl: 2920, pct: 8.7, desc: 'Naive CD8+ cytotoxic T cells. Pre-activation state. eQTLs here inform cancer immunotherapy targets and viral immunity drug repurposing.' },
+  { id: 'cd8et', name: 'CD8+ T effector', icon: '🟠', eqtl: 2610, pct: 6.2, desc: 'Effector CD8+ T cells with cytotoxic function. Critical for checkpoint inhibitor predictions and anti-tumor immune responses.' },
+  { id: 'cd14m', name: 'CD14+ Monocyte', icon: '🟤', eqtl: 3150, pct: 15.8, desc: 'Classical monocytes. Major source of inflammatory mediators. OneK1K reveals monocyte-specific TNF regulation critical for anti-TNF drug predictions.' },
+  { id: 'cd16m', name: 'CD16+ Monocyte', icon: '⚫', eqtl: 1890, pct: 3.2, desc: 'Non-classical (patrolling) monocytes. Distinct eQTL profile from CD14+ monocytes. Important for vascular inflammation and atherosclerosis drug targets.' },
+  { id: 'nk', name: 'NK Cell', icon: '🟡', eqtl: 2340, pct: 7.5, desc: 'Natural killer cells. Innate immune effectors. NK cell eQTLs map to cancer immunosurveillance genes, informing NK cell-based immunotherapy predictions.' },
+  { id: 'bcell', name: 'B Cell (naive)', icon: '🔷', eqtl: 2780, pct: 8.1, desc: 'Naive B cells. Central to autoantibody production in autoimmune diseases. B cell-specific eQTLs for BLK, BANK1 directly inform anti-CD20 and anti-BAFF drug predictions.' },
+  { id: 'bmem', name: 'B Cell (memory)', icon: '💎', eqtl: 1650, pct: 2.8, desc: 'Memory B cells with class-switched immunoglobulins. eQTLs differ from naive B cells, especially for AID/AICDA-related genes affecting antibody diversity.' },
+  { id: 'plasma', name: 'Plasma Cell', icon: '⭐', eqtl: 980, pct: 1.1, desc: 'Antibody-secreting cells. Few eQTLs due to low cell numbers, but those found are highly disease-specific (multiple myeloma, SLE nephritis).' },
+  { id: 'pdc', name: 'pDC', icon: '🌸', eqtl: 1420, pct: 0.9, desc: 'Plasmacytoid dendritic cells. Major IFN-α producers. pDC-specific eQTLs for IRF7, TLR7 are critical for lupus and antiviral drug predictions.' },
+  { id: 'cdc', name: 'cDC', icon: '🌺', eqtl: 1580, pct: 1.4, desc: 'Conventional dendritic cells. Professional antigen presenters. cDC eQTLs inform vaccine adjuvant and immune checkpoint drug predictions.' },
+  { id: 'treg', name: 'T reg', icon: '🛡️', eqtl: 1820, pct: 3.5, desc: 'Regulatory T cells (CD4+CD25+FOXP3+). Suppress immune responses. Treg-specific eQTLs for CTLA4, IL2RA are directly relevant to immune checkpoint and autoimmune drug predictions.' },
+  { id: 'nkr', name: 'NK recruiting', icon: '🎯', eqtl: 427, pct: 0.7, desc: 'NK recruiting cells. Rare population with the fewest eQTLs. Despite small numbers, contribute unique regulatory edges to scPrimeKG for innate immunity drug targets.' }
+];
+
+const grid = document.getElementById('cellTypeGrid');
+cellTypes.forEach(ct => {
+  const div = document.createElement('div');
+  div.className = 'cell-card';
+  div.dataset.id = ct.id;
+  div.innerHTML = `<div class="cell-icon">${ct.icon}</div><div class="cell-name">${ct.name}</div><div class="cell-eqtl">${ct.eqtl.toLocaleString()} eQTLs</div>`;
+  div.addEventListener('click', () => {
+    document.querySelectorAll('.cell-card').forEach(c => c.classList.remove('active'));
+    div.classList.add('active');
+    const detail = document.getElementById('cellDetail');
+    detail.style.display = 'block';
+    document.getElementById('cellDetailContent').innerHTML = `
+      <div class="card-header">
+        <span style="font-size:1.5rem">${ct.icon}</span>
+        <div class="card-title">${ct.name}</div>
+        <span class="tag tag-purple">${ct.pct}% of PBMCs</span>
+      </div>
+      <p style="font-size:.85rem">${ct.desc}</p>
+      <div style="display:flex;gap:1rem;margin-top:.75rem">
+        <div class="stat-box" style="flex:1"><div class="stat-value purple" style="font-size:1.3rem">${ct.eqtl.toLocaleString()}</div><div class="stat-label">cis-eQTLs</div></div>
+        <div class="stat-box" style="flex:1"><div class="stat-value blue" style="font-size:1.3rem">${ct.pct}%</div><div class="stat-label">PBMC proportion</div></div>
+        <div class="stat-box" style="flex:1"><div class="stat-value" style="font-size:1.3rem">${Math.round(ct.eqtl/ct.pct*10)/10}</div><div class="stat-label">eQTL density</div></div>
+      </div>
+    `;
+  });
+  grid.appendChild(div);
+});
+
+// eQTL chart
+new Chart(document.getElementById('eqtlChart'), {
+  type: 'bar',
+  data: {
+    labels: cellTypes.map(c => c.name),
+    datasets: [{
+      label: 'cis-eQTLs',
+      data: cellTypes.map(c => c.eqtl),
+      backgroundColor: cellTypes.map((_, i) => i === 0 ? C.purple : C.purpleLight),
+      borderColor: C.purple,
+      borderWidth: 1.5,
+      borderRadius: 3
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'Number of cis-eQTLs' }, grid: { color: C.border } },
+      y: { grid: { display: false } }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Cell proportion chart
+new Chart(document.getElementById('cellPropChart'), {
+  type: 'doughnut',
+  data: {
+    labels: cellTypes.map(c => c.name),
+    datasets: [{
+      data: cellTypes.map(c => c.pct),
+      backgroundColor: [
+        '#1a6b4e','#2563a8','#7c3aed','#b68a1a','#b5443a','#0891b2','#e11d48','#059669',
+        '#4f46e5','#d97706','#dc2626','#0d9488','#8b5cf6','#9a9590'
+      ],
+      borderWidth: 2,
+      borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'right', labels: { font: { size: 9 } } },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw}%` } }
+    }
+  }
+});
+
+// ============================================================
+// TAB 5: Benchmarks
+// ============================================================
+const benchmarkData = {
+  all: { title: 'All Disease Areas', txgnn: 0.799, txgnnu: 0.816, cellawaregnn: 0.826 },
+  autoimmune: { title: 'Autoimmune Diseases', txgnn: 0.761, txgnnu: 0.789, cellawaregnn: 0.821 },
+  cancer: { title: 'Cancer', txgnn: 0.812, txgnnu: 0.819, cellawaregnn: 0.828 },
+  neuro: { title: 'Neurological Disorders', txgnn: 0.785, txgnnu: 0.798, cellawaregnn: 0.810 },
+  metabolic: { title: 'Metabolic Diseases', txgnn: 0.803, txgnnu: 0.811, cellawaregnn: 0.818 },
+  cardiovascular: { title: 'Cardiovascular Diseases', txgnn: 0.791, txgnnu: 0.804, cellawaregnn: 0.815 },
+  rare: { title: 'Rare Diseases (Zero-Shot)', txgnn: 0.692, txgnnu: 0.710, cellawaregnn: 0.735 }
+};
+
+let benchChart = new Chart(document.getElementById('benchmarkChart'), {
+  type: 'bar',
+  data: {
+    labels: ['TxGNN', 'TxGNN-U', 'CellAwareGNN'],
+    datasets: [{
+      data: [0.799, 0.816, 0.826],
+      backgroundColor: [C.amberLight, C.blueLight, C.greenLight],
+      borderColor: [C.amber, C.blue, C.green],
+      borderWidth: 2,
+      borderRadius: 6,
+      barPercentage: 0.6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { min: 0.6, max: 0.9, title: { display: true, text: 'AUPRC' }, grid: { color: C.border } },
+      x: { grid: { display: false } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => `AUPRC: ${ctx.raw}` } }
+    }
+  }
+});
+
+document.querySelectorAll('#diseaseFilter .toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#diseaseFilter .toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.filter;
+    const d = benchmarkData[f];
+    document.getElementById('benchmarkTitle').textContent = `Drug Indication AUPRC — ${d.title}`;
+    benchChart.data.datasets[0].data = [d.txgnn, d.txgnnu, d.cellawaregnn];
+    benchChart.options.scales.y.min = Math.min(d.txgnn, d.txgnnu, d.cellawaregnn) - 0.05;
+    benchChart.options.scales.y.max = Math.max(d.txgnn, d.txgnnu, d.cellawaregnn) + 0.03;
+    benchChart.update();
+  });
+});
+
+// Improvement chart
+new Chart(document.getElementById('improvementChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Autoimmune', 'Rare (Zero-Shot)', 'Contraindication', 'All Indication', 'Cancer', 'Neurological', 'Metabolic'],
+    datasets: [{
+      label: 'Improvement vs TxGNN (%)',
+      data: [7.9, 6.2, 3.9, 3.4, 2.0, 3.2, 1.9],
+      backgroundColor: C.greenLight,
+      borderColor: C.green,
+      borderWidth: 2,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'AUPRC Improvement (%)' }, grid: { color: C.border } },
+      y: { grid: { display: false } }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Radar chart
+new Chart(document.getElementById('radarChart'), {
+  type: 'radar',
+  data: {
+    labels: ['Indication', 'Contraindication', 'Zero-Shot', 'Autoimmune', 'Cancer', 'Rare Disease'],
+    datasets: [
+      {
+        label: 'CellAwareGNN',
+        data: [0.826, 0.771, 0.735, 0.821, 0.828, 0.735],
+        backgroundColor: 'rgba(26,107,78,0.15)',
+        borderColor: C.green,
+        borderWidth: 2,
+        pointBackgroundColor: C.green,
+        pointRadius: 4
+      },
+      {
+        label: 'TxGNN-U',
+        data: [0.816, 0.758, 0.710, 0.789, 0.819, 0.710],
+        backgroundColor: 'rgba(37,99,168,0.1)',
+        borderColor: C.blue,
+        borderWidth: 1.5,
+        pointBackgroundColor: C.blue,
+        pointRadius: 3
+      },
+      {
+        label: 'TxGNN',
+        data: [0.799, 0.742, 0.692, 0.761, 0.812, 0.692],
+        backgroundColor: 'rgba(182,138,26,0.08)',
+        borderColor: C.amber,
+        borderWidth: 1.5,
+        pointBackgroundColor: C.amber,
+        pointRadius: 3
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      r: { min: 0.6, max: 0.9, ticks: { stepSize: 0.05, font: { size: 9 } }, pointLabels: { font: { size: 10 } }, grid: { color: C.border } }
+    },
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+// Ablation chart
+new Chart(document.getElementById('ablationChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Full Model', '− Cell Type Nodes', '− eQTL Edges', '− Cell-Disease Assoc.', '− All SC Features\n(= TxGNN-U)'],
+    datasets: [
+      {
+        label: 'All Diseases',
+        data: [0.826, 0.819, 0.821, 0.823, 0.816],
+        backgroundColor: C.greenLight,
+        borderColor: C.green,
+        borderWidth: 1.5,
+        borderRadius: 3
+      },
+      {
+        label: 'Autoimmune',
+        data: [0.821, 0.798, 0.803, 0.812, 0.789],
+        backgroundColor: C.purpleLight,
+        borderColor: C.purple,
+        borderWidth: 1.5,
+        borderRadius: 3
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { min: 0.77, max: 0.84, title: { display: true, text: 'AUPRC' }, grid: { color: C.border } },
+      x: { grid: { display: false }, ticks: { font: { size: 9 } } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// ============================================================
+// TAB 6: Drug Explorer
+// ============================================================
+const drugDB = {
+  sle: {
+    name: 'Systemic Lupus Erythematosus',
+    cellContrib: [35, 22, 5, 3, 12, 4, 2, 8, 3, 2, 5, 2, 4, 0.5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Belimumab', score: 0.94, mech: 'Anti-BAFF monoclonal antibody — B cell depletion', level: 'high' },
+        { name: 'Anifrolumab', score: 0.91, mech: 'Anti-IFNαR — blocks type I interferon signaling', level: 'high' },
+        { name: 'Rituximab', score: 0.87, mech: 'Anti-CD20 — B cell depleting therapy', level: 'high' },
+        { name: 'Voclosporin', score: 0.82, mech: 'Calcineurin inhibitor — T cell suppression', level: 'high' },
+        { name: 'Hydroxychloroquine', score: 0.79, mech: 'Immunomodulator — TLR7/9 inhibition', level: 'mid' },
+        { name: 'Baricitinib', score: 0.73, mech: 'JAK1/2 inhibitor — cytokine signaling', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Hydroxychloroquine', score: 0.88, mech: 'Immunomodulator — TLR inhibition', level: 'high' },
+        { name: 'Belimumab', score: 0.85, mech: 'Anti-BAFF', level: 'high' },
+        { name: 'Mycophenolate', score: 0.81, mech: 'Purine synthesis inhibitor', level: 'high' },
+        { name: 'Rituximab', score: 0.78, mech: 'Anti-CD20', level: 'mid' },
+        { name: 'Azathioprine', score: 0.74, mech: 'Purine antimetabolite', level: 'mid' },
+        { name: 'Anifrolumab', score: 0.71, mech: 'Anti-IFNαR', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Hydroxychloroquine', score: 0.85, mech: 'Immunomodulator', level: 'high' },
+        { name: 'Mycophenolate', score: 0.79, mech: 'Purine synthesis inhibitor', level: 'mid' },
+        { name: 'Azathioprine', score: 0.76, mech: 'Purine antimetabolite', level: 'mid' },
+        { name: 'Belimumab', score: 0.72, mech: 'Anti-BAFF', level: 'mid' },
+        { name: 'Prednisone', score: 0.70, mech: 'Corticosteroid', level: 'mid' },
+        { name: 'Rituximab', score: 0.65, mech: 'Anti-CD20', level: 'mid' }
+      ]
+    }
+  },
+  ra: {
+    name: 'Rheumatoid Arthritis',
+    cellContrib: [18, 25, 3, 5, 28, 6, 4, 3, 1, 0.5, 1, 2, 3, 0.5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Adalimumab', score: 0.96, mech: 'Anti-TNF monoclonal antibody', level: 'high' },
+        { name: 'Tofacitinib', score: 0.93, mech: 'JAK1/3 inhibitor — cytokine signaling block', level: 'high' },
+        { name: 'Tocilizumab', score: 0.90, mech: 'Anti-IL-6R — inflammation suppression', level: 'high' },
+        { name: 'Abatacept', score: 0.86, mech: 'CTLA-4-Ig — T cell co-stimulation blocker', level: 'high' },
+        { name: 'Baricitinib', score: 0.83, mech: 'JAK1/2 inhibitor', level: 'high' },
+        { name: 'Methotrexate', score: 0.80, mech: 'DHFR inhibitor — immunosuppressant', level: 'high' }
+      ],
+      txgnnu: [
+        { name: 'Methotrexate', score: 0.91, mech: 'DHFR inhibitor', level: 'high' },
+        { name: 'Adalimumab', score: 0.88, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Tocilizumab', score: 0.84, mech: 'Anti-IL-6R', level: 'high' },
+        { name: 'Tofacitinib', score: 0.81, mech: 'JAK inhibitor', level: 'high' },
+        { name: 'Sulfasalazine', score: 0.76, mech: 'DMARD', level: 'mid' },
+        { name: 'Abatacept', score: 0.73, mech: 'CTLA-4-Ig', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Methotrexate', score: 0.88, mech: 'DHFR inhibitor', level: 'high' },
+        { name: 'Adalimumab', score: 0.83, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Sulfasalazine', score: 0.78, mech: 'DMARD', level: 'mid' },
+        { name: 'Prednisone', score: 0.75, mech: 'Corticosteroid', level: 'mid' },
+        { name: 'Leflunomide', score: 0.71, mech: 'Pyrimidine synthesis inhibitor', level: 'mid' },
+        { name: 'Tocilizumab', score: 0.68, mech: 'Anti-IL-6R', level: 'mid' }
+      ]
+    }
+  },
+  ms: {
+    name: 'Multiple Sclerosis',
+    cellContrib: [30, 15, 12, 10, 8, 3, 6, 5, 2, 0.5, 3, 2, 3, 0.5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Ocrelizumab', score: 0.92, mech: 'Anti-CD20 — B cell depleting', level: 'high' },
+        { name: 'Natalizumab', score: 0.88, mech: 'Anti-α4 integrin — blocks lymphocyte migration', level: 'high' },
+        { name: 'Fingolimod', score: 0.84, mech: 'S1P receptor modulator — lymphocyte sequestration', level: 'high' },
+        { name: 'Dimethyl Fumarate', score: 0.80, mech: 'Nrf2 activator — anti-inflammatory', level: 'high' },
+        { name: 'Teriflunomide', score: 0.75, mech: 'DHODH inhibitor — pyrimidine synthesis', level: 'mid' },
+        { name: 'Cladribine', score: 0.71, mech: 'Purine analogue — lymphocyte depletion', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Fingolimod', score: 0.86, mech: 'S1P modulator', level: 'high' },
+        { name: 'Natalizumab', score: 0.83, mech: 'Anti-α4 integrin', level: 'high' },
+        { name: 'Ocrelizumab', score: 0.80, mech: 'Anti-CD20', level: 'high' },
+        { name: 'Glatiramer', score: 0.76, mech: 'Immunomodulator', level: 'mid' },
+        { name: 'IFN-β-1a', score: 0.72, mech: 'Interferon', level: 'mid' },
+        { name: 'Dimethyl Fumarate', score: 0.68, mech: 'Nrf2 activator', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'IFN-β-1a', score: 0.82, mech: 'Interferon', level: 'high' },
+        { name: 'Glatiramer', score: 0.78, mech: 'Immunomodulator', level: 'mid' },
+        { name: 'Fingolimod', score: 0.75, mech: 'S1P modulator', level: 'mid' },
+        { name: 'Natalizumab', score: 0.72, mech: 'Anti-α4 integrin', level: 'mid' },
+        { name: 'Teriflunomide', score: 0.68, mech: 'DHODH inhibitor', level: 'mid' },
+        { name: 'Dimethyl Fumarate', score: 0.64, mech: 'Nrf2 activator', level: 'mid' }
+      ]
+    }
+  },
+  crohns: {
+    name: "Crohn's Disease",
+    cellContrib: [22, 20, 5, 8, 20, 5, 4, 3, 2, 1, 2, 3, 4, 1],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Infliximab', score: 0.95, mech: 'Anti-TNF chimeric antibody', level: 'high' },
+        { name: 'Ustekinumab', score: 0.91, mech: 'Anti-IL-12/23 p40 subunit', level: 'high' },
+        { name: 'Vedolizumab', score: 0.87, mech: 'Anti-α4β7 integrin — gut-selective', level: 'high' },
+        { name: 'Risankizumab', score: 0.83, mech: 'Anti-IL-23 p19 subunit', level: 'high' },
+        { name: 'Adalimumab', score: 0.80, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Tofacitinib', score: 0.74, mech: 'JAK inhibitor', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Infliximab', score: 0.90, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Adalimumab', score: 0.86, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Ustekinumab', score: 0.82, mech: 'Anti-IL-12/23', level: 'high' },
+        { name: 'Azathioprine', score: 0.77, mech: 'Immunosuppressant', level: 'mid' },
+        { name: 'Vedolizumab', score: 0.74, mech: 'Anti-α4β7', level: 'mid' },
+        { name: 'Methotrexate', score: 0.70, mech: 'DHFR inhibitor', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Infliximab', score: 0.87, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Adalimumab', score: 0.83, mech: 'Anti-TNF', level: 'high' },
+        { name: 'Azathioprine', score: 0.78, mech: 'Immunosuppressant', level: 'mid' },
+        { name: 'Methotrexate', score: 0.73, mech: 'DHFR inhibitor', level: 'mid' },
+        { name: 'Budesonide', score: 0.69, mech: 'Corticosteroid', level: 'mid' },
+        { name: 'Ustekinumab', score: 0.65, mech: 'Anti-IL-12/23', level: 'mid' }
+      ]
+    }
+  },
+  t1d: {
+    name: 'Type 1 Diabetes',
+    cellContrib: [32, 18, 10, 8, 6, 2, 3, 5, 2, 1, 2, 3, 7, 1],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Teplizumab', score: 0.91, mech: 'Anti-CD3 — T cell modulation', level: 'high' },
+        { name: 'Abatacept', score: 0.86, mech: 'CTLA-4-Ig — co-stimulation blocker', level: 'high' },
+        { name: 'Rituximab', score: 0.81, mech: 'Anti-CD20 — B cell depletion', level: 'high' },
+        { name: 'Insulin Glargine', score: 0.78, mech: 'Long-acting insulin analogue', level: 'mid' },
+        { name: 'Verapamil', score: 0.72, mech: 'Ca²⁺ channel blocker — beta cell protection', level: 'mid' },
+        { name: 'GAD-alum', score: 0.68, mech: 'Antigen-specific immunotherapy', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Insulin Glargine', score: 0.87, mech: 'Insulin analogue', level: 'high' },
+        { name: 'Teplizumab', score: 0.82, mech: 'Anti-CD3', level: 'high' },
+        { name: 'Abatacept', score: 0.77, mech: 'CTLA-4-Ig', level: 'mid' },
+        { name: 'Rituximab', score: 0.73, mech: 'Anti-CD20', level: 'mid' },
+        { name: 'Insulin Aspart', score: 0.70, mech: 'Rapid-acting insulin', level: 'mid' },
+        { name: 'Sitagliptin', score: 0.65, mech: 'DPP-4 inhibitor', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Insulin Glargine', score: 0.85, mech: 'Insulin analogue', level: 'high' },
+        { name: 'Insulin Aspart', score: 0.79, mech: 'Rapid-acting insulin', level: 'mid' },
+        { name: 'Metformin', score: 0.74, mech: 'AMPK activator', level: 'mid' },
+        { name: 'Teplizumab', score: 0.69, mech: 'Anti-CD3', level: 'mid' },
+        { name: 'Sitagliptin', score: 0.65, mech: 'DPP-4 inhibitor', level: 'mid' },
+        { name: 'Abatacept', score: 0.61, mech: 'CTLA-4-Ig', level: 'mid' }
+      ]
+    }
+  },
+  cml: {
+    name: 'Chronic Myeloid Leukemia',
+    cellContrib: [5, 8, 6, 10, 30, 12, 15, 3, 1, 0.5, 2, 3, 2, 2.5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Imatinib', score: 0.97, mech: 'BCR-ABL tyrosine kinase inhibitor', level: 'high' },
+        { name: 'Dasatinib', score: 0.94, mech: '2nd-gen BCR-ABL/SRC TKI', level: 'high' },
+        { name: 'Nilotinib', score: 0.92, mech: '2nd-gen BCR-ABL TKI', level: 'high' },
+        { name: 'Bosutinib', score: 0.87, mech: 'BCR-ABL/SRC dual TKI', level: 'high' },
+        { name: 'Ponatinib', score: 0.83, mech: '3rd-gen TKI — T315I mutant', level: 'high' },
+        { name: 'Asciminib', score: 0.78, mech: 'STAMP inhibitor — allosteric BCR-ABL', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Imatinib', score: 0.95, mech: 'BCR-ABL TKI', level: 'high' },
+        { name: 'Dasatinib', score: 0.91, mech: 'BCR-ABL/SRC TKI', level: 'high' },
+        { name: 'Nilotinib', score: 0.88, mech: 'BCR-ABL TKI', level: 'high' },
+        { name: 'Bosutinib', score: 0.84, mech: 'BCR-ABL/SRC TKI', level: 'high' },
+        { name: 'Ponatinib', score: 0.80, mech: '3rd-gen TKI', level: 'high' },
+        { name: 'Hydroxyurea', score: 0.74, mech: 'RNR inhibitor', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Imatinib', score: 0.93, mech: 'BCR-ABL TKI', level: 'high' },
+        { name: 'Dasatinib', score: 0.88, mech: 'BCR-ABL/SRC TKI', level: 'high' },
+        { name: 'Nilotinib', score: 0.85, mech: 'BCR-ABL TKI', level: 'high' },
+        { name: 'Hydroxyurea', score: 0.78, mech: 'RNR inhibitor', level: 'mid' },
+        { name: 'Bosutinib', score: 0.74, mech: 'BCR-ABL TKI', level: 'mid' },
+        { name: 'IFN-α', score: 0.70, mech: 'Interferon', level: 'mid' }
+      ]
+    }
+  },
+  dlbcl: {
+    name: 'Diffuse Large B-cell Lymphoma',
+    cellContrib: [8, 10, 8, 15, 10, 5, 12, 15, 8, 3, 2, 2, 2, 0],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Rituximab', score: 0.95, mech: 'Anti-CD20 monoclonal antibody', level: 'high' },
+        { name: 'Polatuzumab vedotin', score: 0.89, mech: 'Anti-CD79b ADC', level: 'high' },
+        { name: 'Loncastuximab', score: 0.84, mech: 'Anti-CD19 ADC', level: 'high' },
+        { name: 'Ibrutinib', score: 0.80, mech: 'BTK inhibitor', level: 'high' },
+        { name: 'Lenalidomide', score: 0.76, mech: 'Cereblon E3 ligase modulator', level: 'mid' },
+        { name: 'Selinexor', score: 0.71, mech: 'XPO1 (exportin 1) inhibitor', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Rituximab', score: 0.92, mech: 'Anti-CD20', level: 'high' },
+        { name: 'Ibrutinib', score: 0.85, mech: 'BTK inhibitor', level: 'high' },
+        { name: 'Lenalidomide', score: 0.80, mech: 'IMiD', level: 'high' },
+        { name: 'Polatuzumab vedotin', score: 0.76, mech: 'Anti-CD79b ADC', level: 'mid' },
+        { name: 'Cyclophosphamide', score: 0.72, mech: 'Alkylating agent', level: 'mid' },
+        { name: 'Doxorubicin', score: 0.68, mech: 'Topoisomerase II inhibitor', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Rituximab', score: 0.89, mech: 'Anti-CD20', level: 'high' },
+        { name: 'Cyclophosphamide', score: 0.82, mech: 'Alkylating agent', level: 'high' },
+        { name: 'Doxorubicin', score: 0.78, mech: 'Topoisomerase II', level: 'mid' },
+        { name: 'Vincristine', score: 0.74, mech: 'Vinca alkaloid', level: 'mid' },
+        { name: 'Ibrutinib', score: 0.70, mech: 'BTK inhibitor', level: 'mid' },
+        { name: 'Lenalidomide', score: 0.66, mech: 'IMiD', level: 'mid' }
+      ]
+    }
+  },
+  melanoma: {
+    name: 'Melanoma',
+    cellContrib: [15, 12, 18, 22, 8, 3, 10, 2, 1, 0.5, 2, 3, 2, 1.5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Pembrolizumab', score: 0.95, mech: 'Anti-PD-1 checkpoint inhibitor', level: 'high' },
+        { name: 'Nivolumab', score: 0.92, mech: 'Anti-PD-1 checkpoint inhibitor', level: 'high' },
+        { name: 'Ipilimumab', score: 0.88, mech: 'Anti-CTLA-4 checkpoint inhibitor', level: 'high' },
+        { name: 'Dabrafenib', score: 0.83, mech: 'BRAF V600E inhibitor', level: 'high' },
+        { name: 'Trametinib', score: 0.80, mech: 'MEK inhibitor', level: 'high' },
+        { name: 'Relatlimab', score: 0.75, mech: 'Anti-LAG-3', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Pembrolizumab', score: 0.91, mech: 'Anti-PD-1', level: 'high' },
+        { name: 'Dabrafenib', score: 0.87, mech: 'BRAF inhibitor', level: 'high' },
+        { name: 'Nivolumab', score: 0.84, mech: 'Anti-PD-1', level: 'high' },
+        { name: 'Trametinib', score: 0.80, mech: 'MEK inhibitor', level: 'high' },
+        { name: 'Ipilimumab', score: 0.76, mech: 'Anti-CTLA-4', level: 'mid' },
+        { name: 'Vemurafenib', score: 0.72, mech: 'BRAF inhibitor', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Dabrafenib', score: 0.86, mech: 'BRAF inhibitor', level: 'high' },
+        { name: 'Vemurafenib', score: 0.82, mech: 'BRAF inhibitor', level: 'high' },
+        { name: 'Pembrolizumab', score: 0.78, mech: 'Anti-PD-1', level: 'mid' },
+        { name: 'Trametinib', score: 0.75, mech: 'MEK inhibitor', level: 'mid' },
+        { name: 'Ipilimumab', score: 0.71, mech: 'Anti-CTLA-4', level: 'mid' },
+        { name: 'Dacarbazine', score: 0.67, mech: 'Alkylating agent', level: 'mid' }
+      ]
+    }
+  },
+  ad: {
+    name: "Alzheimer's Disease",
+    cellContrib: [10, 8, 5, 4, 25, 15, 6, 3, 2, 1, 5, 8, 5, 3],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Lecanemab', score: 0.88, mech: 'Anti-Aβ protofibril antibody', level: 'high' },
+        { name: 'Donanemab', score: 0.84, mech: 'Anti-Aβ N3pG antibody', level: 'high' },
+        { name: 'Donepezil', score: 0.80, mech: 'AChE inhibitor', level: 'high' },
+        { name: 'Memantine', score: 0.76, mech: 'NMDA receptor antagonist', level: 'mid' },
+        { name: 'Galantamine', score: 0.71, mech: 'AChE inhibitor + nAChR allosteric', level: 'mid' },
+        { name: 'Brexpiprazole', score: 0.66, mech: 'D2/5-HT1A partial agonist', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Donepezil', score: 0.85, mech: 'AChE inhibitor', level: 'high' },
+        { name: 'Lecanemab', score: 0.81, mech: 'Anti-Aβ antibody', level: 'high' },
+        { name: 'Memantine', score: 0.77, mech: 'NMDA antagonist', level: 'mid' },
+        { name: 'Rivastigmine', score: 0.73, mech: 'AChE/BuChE inhibitor', level: 'mid' },
+        { name: 'Galantamine', score: 0.69, mech: 'AChE inhibitor', level: 'mid' },
+        { name: 'Donanemab', score: 0.65, mech: 'Anti-Aβ', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Donepezil', score: 0.83, mech: 'AChE inhibitor', level: 'high' },
+        { name: 'Memantine', score: 0.78, mech: 'NMDA antagonist', level: 'mid' },
+        { name: 'Rivastigmine', score: 0.74, mech: 'AChE/BuChE inhibitor', level: 'mid' },
+        { name: 'Galantamine', score: 0.70, mech: 'AChE inhibitor', level: 'mid' },
+        { name: 'Lecanemab', score: 0.64, mech: 'Anti-Aβ', level: 'mid' },
+        { name: 'Tacrine', score: 0.60, mech: 'AChE inhibitor (withdrawn)', level: 'low' }
+      ]
+    }
+  },
+  pd: {
+    name: "Parkinson's Disease",
+    cellContrib: [8, 6, 4, 5, 30, 12, 8, 3, 2, 1, 5, 7, 4, 5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Levodopa/Carbidopa', score: 0.95, mech: 'Dopamine precursor + DDC inhibitor', level: 'high' },
+        { name: 'Pramipexole', score: 0.90, mech: 'D3-preferring dopamine agonist', level: 'high' },
+        { name: 'Rasagiline', score: 0.85, mech: 'MAO-B inhibitor', level: 'high' },
+        { name: 'Entacapone', score: 0.80, mech: 'COMT inhibitor', level: 'high' },
+        { name: 'Amantadine', score: 0.75, mech: 'NMDA antagonist + dopamine releaser', level: 'mid' },
+        { name: 'Safinamide', score: 0.70, mech: 'MAO-B inhibitor + Na channel blocker', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Levodopa/Carbidopa', score: 0.93, mech: 'Dopamine precursor', level: 'high' },
+        { name: 'Pramipexole', score: 0.87, mech: 'Dopamine agonist', level: 'high' },
+        { name: 'Rasagiline', score: 0.82, mech: 'MAO-B inhibitor', level: 'high' },
+        { name: 'Entacapone', score: 0.77, mech: 'COMT inhibitor', level: 'mid' },
+        { name: 'Ropinirole', score: 0.73, mech: 'Dopamine agonist', level: 'mid' },
+        { name: 'Amantadine', score: 0.68, mech: 'NMDA antagonist', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Levodopa/Carbidopa', score: 0.91, mech: 'Dopamine precursor', level: 'high' },
+        { name: 'Pramipexole', score: 0.84, mech: 'Dopamine agonist', level: 'high' },
+        { name: 'Ropinirole', score: 0.79, mech: 'Dopamine agonist', level: 'mid' },
+        { name: 'Rasagiline', score: 0.75, mech: 'MAO-B inhibitor', level: 'mid' },
+        { name: 'Selegiline', score: 0.70, mech: 'MAO-B inhibitor', level: 'mid' },
+        { name: 'Trihexyphenidyl', score: 0.65, mech: 'Muscarinic antagonist', level: 'mid' }
+      ]
+    }
+  },
+  sickle: {
+    name: 'Sickle Cell Disease',
+    cellContrib: [5, 8, 3, 5, 25, 15, 12, 3, 2, 1, 3, 5, 8, 5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Hydroxyurea', score: 0.92, mech: 'HbF inducer via RNR inhibition', level: 'high' },
+        { name: 'Voxelotor', score: 0.87, mech: 'HbS polymerization inhibitor', level: 'high' },
+        { name: 'Crizanlizumab', score: 0.83, mech: 'Anti-P-selectin — reduces vaso-occlusion', level: 'high' },
+        { name: 'L-Glutamine', score: 0.76, mech: 'Antioxidant — reduces oxidative stress', level: 'mid' },
+        { name: 'Exa-cel', score: 0.71, mech: 'CRISPR gene therapy — BCL11A disruption', level: 'mid' },
+        { name: 'Lovo-cel', score: 0.67, mech: 'Lentiviral gene therapy — HbAT87Q', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Hydroxyurea', score: 0.89, mech: 'HbF inducer', level: 'high' },
+        { name: 'Voxelotor', score: 0.82, mech: 'HbS polymerization inhibitor', level: 'high' },
+        { name: 'Crizanlizumab', score: 0.76, mech: 'Anti-P-selectin', level: 'mid' },
+        { name: 'L-Glutamine', score: 0.71, mech: 'Antioxidant', level: 'mid' },
+        { name: 'Deferasirox', score: 0.66, mech: 'Iron chelator', level: 'mid' },
+        { name: 'Penicillin V', score: 0.62, mech: 'Prophylactic antibiotic', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Hydroxyurea', score: 0.86, mech: 'HbF inducer', level: 'high' },
+        { name: 'Deferasirox', score: 0.78, mech: 'Iron chelator', level: 'mid' },
+        { name: 'Penicillin V', score: 0.73, mech: 'Antibiotic', level: 'mid' },
+        { name: 'Folic Acid', score: 0.68, mech: 'Vitamin supplement', level: 'mid' },
+        { name: 'Voxelotor', score: 0.63, mech: 'HbS inhibitor', level: 'mid' },
+        { name: 'Morphine', score: 0.58, mech: 'Opioid analgesic', level: 'low' }
+      ]
+    }
+  },
+  cf: {
+    name: 'Cystic Fibrosis',
+    cellContrib: [3, 5, 2, 3, 15, 8, 5, 2, 1, 0.5, 3, 5, 2, 45.5],
+    drugs: {
+      cellawaregnn: [
+        { name: 'Elexacaftor/Tezacaftor/Ivacaftor', score: 0.96, mech: 'CFTR modulator triple combo (Trikafta)', level: 'high' },
+        { name: 'Lumacaftor/Ivacaftor', score: 0.89, mech: 'CFTR corrector/potentiator', level: 'high' },
+        { name: 'Ivacaftor', score: 0.85, mech: 'CFTR potentiator (G551D)', level: 'high' },
+        { name: 'Dornase Alfa', score: 0.78, mech: 'DNase — mucus thinning', level: 'mid' },
+        { name: 'Azithromycin', score: 0.73, mech: 'Macrolide — anti-inflammatory', level: 'mid' },
+        { name: 'Hypertonic Saline', score: 0.68, mech: 'Osmotic — mucus hydration', level: 'mid' }
+      ],
+      txgnnu: [
+        { name: 'Elexacaftor/Tezacaftor/Ivacaftor', score: 0.93, mech: 'CFTR triple combo', level: 'high' },
+        { name: 'Ivacaftor', score: 0.86, mech: 'CFTR potentiator', level: 'high' },
+        { name: 'Lumacaftor/Ivacaftor', score: 0.82, mech: 'CFTR corrector/potentiator', level: 'high' },
+        { name: 'Dornase Alfa', score: 0.76, mech: 'DNase', level: 'mid' },
+        { name: 'Tobramycin', score: 0.71, mech: 'Aminoglycoside antibiotic', level: 'mid' },
+        { name: 'Azithromycin', score: 0.66, mech: 'Macrolide', level: 'mid' }
+      ],
+      txgnn: [
+        { name: 'Ivacaftor', score: 0.84, mech: 'CFTR potentiator', level: 'high' },
+        { name: 'Tobramycin', score: 0.78, mech: 'Aminoglycoside', level: 'mid' },
+        { name: 'Dornase Alfa', score: 0.74, mech: 'DNase', level: 'mid' },
+        { name: 'Azithromycin', score: 0.69, mech: 'Macrolide', level: 'mid' },
+        { name: 'Lumacaftor/Ivacaftor', score: 0.64, mech: 'CFTR corrector/potentiator', level: 'mid' },
+        { name: 'Pancrelipase', score: 0.60, mech: 'Pancreatic enzyme', level: 'low' }
+      ]
+    }
+  }
+};
+
+// Cell contribution chart
+let cellContribChart = new Chart(document.getElementById('cellContribChart'), {
+  type: 'bar',
+  data: {
+    labels: cellTypes.map(c => c.name),
+    datasets: [{
+      label: 'Contribution (%)',
+      data: new Array(14).fill(0),
+      backgroundColor: C.purpleLight,
+      borderColor: C.purple,
+      borderWidth: 1.5,
+      borderRadius: 3
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'Contribution to Prediction (%)' }, grid: { color: C.border }, max: 50 },
+      y: { grid: { display: false }, ticks: { font: { size: 9 } } }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Model comparison chart
+let modelCompChart = new Chart(document.getElementById('modelCompChart'), {
+  type: 'bar',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'CellAwareGNN', data: [], backgroundColor: C.greenLight, borderColor: C.green, borderWidth: 2, borderRadius: 4 },
+      { label: 'TxGNN-U', data: [], backgroundColor: C.blueLight, borderColor: C.blue, borderWidth: 1.5, borderRadius: 4 },
+      { label: 'TxGNN', data: [], backgroundColor: C.amberLight, borderColor: C.amber, borderWidth: 1.5, borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { min: 0.5, max: 1, title: { display: true, text: 'Prediction Score' }, grid: { color: C.border } },
+      x: { grid: { display: false }, ticks: { font: { size: 9 } } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+function renderDrugPredictions(diseaseKey, modelKey) {
+  const disease = drugDB[diseaseKey];
+  if (!disease) return;
+  const drugs = disease.drugs[modelKey];
+  const container = document.getElementById('explorerResults');
+  
+  const modelNames = { cellawaregnn: 'CellAwareGNN', txgnnu: 'TxGNN-U', txgnn: 'TxGNN' };
+  
+  let html = `<h3 style="margin-bottom:1rem">${disease.name} — Top Drug Predictions (${modelNames[modelKey]})</h3>`;
+  drugs.forEach((d, i) => {
+    const scoreClass = d.level === 'high' ? 'score-high' : d.level === 'mid' ? 'score-mid' : 'score-low';
+    const barColor = d.level === 'high' ? C.green : d.level === 'mid' ? C.amber : C.red;
+    html += `
+      <div class="prediction-card" style="animation:fadeUp .4s ease ${i * 0.08}s both">
+        <div class="prediction-score ${scoreClass}">${d.score.toFixed(2)}</div>
+        <div class="prediction-info">
+          <div class="prediction-drug">${d.name}</div>
+          <div class="prediction-mechanism">${d.mech}</div>
+          <div class="prediction-bar"><div class="prediction-fill" style="width:${d.score * 100}%;background:${barColor}"></div></div>
+        </div>
+        <span class="tag tag-${d.level === 'high' ? 'green' : d.level === 'mid' ? 'amber' : 'red'}">#${i + 1}</span>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+  
+  // Update cell contribution chart
+  cellContribChart.data.datasets[0].data = disease.cellContrib;
+  cellContribChart.data.datasets[0].backgroundColor = disease.cellContrib.map((v, i) => {
+    const sorted = [...disease.cellContrib].sort((a, b) => b - a);
+    return sorted.indexOf(v) < 3 ? C.purple : C.purpleLight;
+  });
+  document.getElementById('cellContribTitle').textContent = `Cell-Type Contribution — ${disease.name}`;
+  cellContribChart.update();
+  
+  // Update model comparison chart
+  const top5Names = disease.drugs.cellawaregnn.slice(0, 5).map(d => d.name);
+  modelCompChart.data.labels = top5Names;
+  modelCompChart.data.datasets[0].data = top5Names.map(name => {
+    const found = disease.drugs.cellawaregnn.find(d => d.name === name);
+    return found ? found.score : 0;
+  });
+  modelCompChart.data.datasets[1].data = top5Names.map(name => {
+    const found = disease.drugs.txgnnu.find(d => d.name === name);
+    return found ? found.score : 0;
+  });
+  modelCompChart.data.datasets[2].data = top5Names.map(name => {
+    const found = disease.drugs.txgnn.find(d => d.name === name);
+    return found ? found.score : 0;
+  });
+  document.getElementById('modelCompTitle').textContent = `Top-5 Drug Scores — ${disease.name}`;
+  modelCompChart.update();
+}
+
+document.getElementById('diseaseSelect').addEventListener('change', e => {
+  if (e.target.value) renderDrugPredictions(e.target.value, document.getElementById('modelSelect').value);
+});
+document.getElementById('modelSelect').addEventListener('change', e => {
+  const diseaseKey = document.getElementById('diseaseSelect').value;
+  if (diseaseKey) renderDrugPredictions(diseaseKey, e.target.value);
+});
+</script>
+</body>
+</html>
